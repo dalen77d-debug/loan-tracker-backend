@@ -1,0 +1,13 @@
+const express = require('express');
+const router = express.Router();
+const reportController = require('../controllers/reportController');
+const { authenticate } = require('../middleware/auth');
+router.use(authenticate);
+router.get('/dashboard', reportController.getDashboardStats);
+router.get('/loans', reportController.getLoansReport);
+router.get('/payments', reportController.getPaymentsReport);
+router.get('/overdue', reportController.getOverdueReport);
+router.get('/outstanding', reportController.getOutstandingReport);
+router.get('/interest-income', reportController.getInterestIncomeReport);
+router.get('/borrowers', reportController.getBorrowersReport);
+module.exports = router;

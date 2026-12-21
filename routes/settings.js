@@ -1,0 +1,13 @@
+const express=require('express');const router=express.Router();const c=require('../controllers/settingsController');const {authenticate,authorize}=require('../middleware/auth');
+router.use(authenticate);
+router.get('/',c.getAllSettings);
+router.get('/currencies',c.getCurrencies);
+router.get('/currencies/exchange-rates',c.getExchangeRates);
+router.post('/currencies/exchange-rates',authorize('admin'),c.updateExchangeRate);
+router.get('/reminders',c.getReminders);
+router.post('/reminders/generate',authorize('admin'),c.generateReminders);
+router.get('/audit-logs',authorize('admin'),c.getAuditLogs);
+router.put('/owner-payment-instructions',authorize('owner','admin'),c.updateOwnerPaymentInstructions);
+router.get('/:key',c.getSetting);
+router.put('/:key',authorize('admin'),c.updateSetting);
+module.exports=router;
