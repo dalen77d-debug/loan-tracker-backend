@@ -3,6 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 const { query } = require('../config/database');
 const { logAudit } = require('../utils/audit');
 
+
 const isOwner = (user) => ['owner', 'admin'].includes((user || {}).role);
 const isAccountant = (user) => String((user || {}).role || '').toLowerCase() === 'accountant';
 

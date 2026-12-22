@@ -14,6 +14,7 @@ exports.register = async (req, res, next) => {
     const { username, email, password, full_name } = req.body;
     const role = 'staff';
 
+    
     // Check if user already exists
     const existingUser = await query(
       'SELECT id FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1) OR email = $2',

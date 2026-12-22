@@ -1,6 +1,7 @@
 const { query, getClient } = require('../config/database');
 const { logAudit } = require('../utils/audit');
 
+
 /**
  * GET /api/settings - Get all settings
  */
