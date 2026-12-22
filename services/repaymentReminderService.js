@@ -1,7 +1,9 @@
 const { pool } = require('../config/database');
 const loanCalculator = require('./loanCalculator');
 
+
 const REMINDER_TYPE = 'reminder_3d';
+
 
 function formatAmount(amount, currency) {
   const value = Number(amount) || 0;

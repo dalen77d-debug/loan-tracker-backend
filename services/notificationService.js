@@ -1,5 +1,6 @@
 const { pool } = require('../config/database');
 
+
 async function createNotification(client, notification) {
   const result = await client.query(
     `INSERT INTO notifications
