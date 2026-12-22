@@ -1,4 +1,4 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const express=require('express');
 const cors=require('cors');
 const helmet=require('helmet');
@@ -88,6 +88,17 @@ async function ensureCustomerPortalSchema() {
       created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
     )
+  `);
+  await pool.query(`
+    ALTER TABLE customer_payoff_requests
+      ADD COLUMN IF NOT EXISTS payment_status VARCHAR(30),
+      ADD COLUMN IF NOT EXISTS payment_proof TEXT,
+      ADD COLUMN IF NOT EXISTS transaction_ref VARCHAR(120),
+      ADD COLUMN IF NOT EXISTS payment_note TEXT,
+      ADD COLUMN IF NOT EXISTS payment_submitted_at TIMESTAMP WITH TIME ZONE,
+      ADD COLUMN IF NOT EXISTS payment_confirmed_by UUID REFERENCES users(id),
+      ADD COLUMN IF NOT EXISTS payment_confirmed_at TIMESTAMP WITH TIME ZONE,
+      ADD COLUMN IF NOT EXISTS payment_id UUID REFERENCES payments(id)
   `);
   await pool.query(`
     ALTER TABLE loan_requests
