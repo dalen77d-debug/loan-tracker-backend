@@ -5,6 +5,7 @@ const { pool } = require('../config/database');
 async function updateAdminEmail() {
   const email = 'menghongkhon180@gmail.com';
 
+  
   try {
     const passwordHash = await bcrypt.hash('admin123', 10);
     const result = await pool.query(

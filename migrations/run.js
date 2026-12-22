@@ -5,6 +5,7 @@ const { pool } = require('../config/database');
 async function runMigrations() {
   const client = await pool.connect();
 
+  
   try {
     // Create migrations table if not exists
     await client.query(`

@@ -13,3 +13,4 @@ CREATE TABLE IF NOT EXISTS customer_payoff_requests (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+

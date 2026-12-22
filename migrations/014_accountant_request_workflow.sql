@@ -4,6 +4,7 @@ ALTER TABLE loan_requests
   ADD COLUMN IF NOT EXISTS accountant_decision_by UUID REFERENCES users(id),
   ADD COLUMN IF NOT EXISTS accountant_decision_at TIMESTAMP WITH TIME ZONE;
 
+
 CREATE INDEX IF NOT EXISTS idx_loan_requests_accountant
   ON loan_requests(assigned_accountant_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_loan_requests_branch
