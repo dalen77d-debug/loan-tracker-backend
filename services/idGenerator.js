@@ -1,6 +1,7 @@
 /**
  * Generate unique IDs for loans, payments, etc.
  */
+
 class IdGenerator {
   /**
    * Generate loan ID: LN-YYYYMMDD-XXXX (XXXX is sequential or random)
