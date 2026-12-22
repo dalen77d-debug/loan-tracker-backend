@@ -601,12 +601,25 @@ router.get('/me', async (req, res) => {
       });
     }
 
+    const payoffReqRes = await pool.query(
+      `SELECT id, loan_id, request_type, selected_date, calculated_amount,
+              status, rejection_reason, payment_status, transaction_ref,
+              payment_note, payment_submitted_at, payment_confirmed_at,
+              payment_id, created_at, updated_at
+       FROM customer_payoff_requests
+       WHERE borrower_id = $1::uuid
+       ORDER BY created_at DESC`,
+      [borrower.id]
+    );
+    const payoffRequests = payoffReqRes.rows;
+
     res.json({
       success: true,
       user: req.user,
       profile: user,
       borrower,
       loans,
+      payoff_requests: payoffRequests,
       payment_instructions: paymentInstructions,
       unread_notifications_count: unreadNotificationsCount
     });
@@ -713,6 +726,119 @@ router.post('/payoff-requests', async (req, res) => {
       userId: req.user?.id
     });
     return res.status(500).json({ success: false, message: err.message || 'Unable to submit payoff request' });
+  }
+});
+
+// Customer submits payment proof for an approved early_payoff or interest_only request
+router.post('/payoff-requests/:id/submit-payment', async (req, res) => {
+  try {
+    const context = await getCustomerContext(req.user.id);
+    if (!context?.borrower) {
+      return res.status(404).json({ success: false, message: 'Borrower profile not found' });
+    }
+
+    const paymentProof = String(req.body.payment_proof || '').trim();
+    const transactionRef = String(req.body.transaction_ref || '').trim().slice(0, 120) || null;
+    const paymentNote = String(req.body.note || '').trim().slice(0, 1000) || null;
+
+    if (!paymentProof) {
+      return res.status(400).json({ success: false, message: 'Payment slip / screenshot is required' });
+    }
+    if (paymentProof.length > 7 * 1024 * 1024) {
+      return res.status(400).json({ success: false, message: 'Payment slip image is too large (max 5MB)' });
+    }
+    if (!/^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(paymentProof)) {
+      return res.status(400).json({ success: false, message: 'Invalid image format. Please upload PNG, JPG, or WEBP.' });
+    }
+
+    const reqRes = await pool.query(
+      `SELECT p.*, l.loan_id AS loan_code, l.co_id, l.branch_id, b.branch_id AS borrower_branch_id
+       FROM customer_payoff_requests p
+       JOIN loans l ON l.id = p.loan_id
+       JOIN borrowers b ON b.id = p.borrower_id
+       WHERE p.id = $1::uuid AND p.customer_id = $2::uuid
+       LIMIT 1`,
+      [req.params.id, req.user.id]
+    );
+    const payoffReq = reqRes.rows[0];
+    if (!payoffReq) {
+      return res.status(404).json({ success: false, message: 'Payoff request not found' });
+    }
+    if (payoffReq.status !== 'approved') {
+      return res.status(400).json({ success: false, message: 'This request has not been approved yet' });
+    }
+    if (payoffReq.payment_status === 'confirmed') {
+      return res.status(409).json({ success: false, message: 'Payment for this request is already confirmed' });
+    }
+
+    const updated = await pool.query(
+      `UPDATE customer_payoff_requests
+       SET payment_status = 'pending_verification',
+           payment_proof = $1,
+           transaction_ref = $2,
+           payment_note = $3,
+           payment_submitted_at = NOW(),
+           updated_at = NOW()
+       WHERE id = $4::uuid
+       RETURNING id, loan_id, request_type, selected_date, calculated_amount,
+                 status, payment_status, transaction_ref, payment_note,
+                 payment_submitted_at, payment_confirmed_at, payment_id`,
+      [paymentProof, transactionRef, paymentNote, payoffReq.id]
+    );
+
+    const branchId = payoffReq.branch_id || payoffReq.borrower_branch_id;
+    const coTargetIds = payoffReq.co_id ? [payoffReq.co_id] : [];
+    const accountantTargetIds = [];
+    if (branchId) {
+      const accountantResult = await pool.query(
+        `SELECT id FROM users
+         WHERE LOWER(role) = 'accountant' AND branch_id = $1::uuid
+           AND COALESCE(is_active, true) = true`,
+        [branchId]
+      );
+      accountantTargetIds.push(...accountantResult.rows.map(row => row.id));
+    }
+    if (!coTargetIds.length && !accountantTargetIds.length) {
+      coTargetIds.push(...await getOwnerUserIds(pool));
+    }
+
+    const isEarly = payoffReq.request_type === 'early_payoff';
+    const amountNum = Number(payoffReq.calculated_amount || 0);
+    const notification = {
+      category: 'payment',
+      titleKm: 'អតិថិជនបានបញ្ជូនបង្កាន់ដៃបង់ប្រាក់',
+      messageKm: `កម្ចី ${payoffReq.loan_code}៖ បានបង់ប្រាក់${isEarly ? 'បង់ផ្ដាច់' : 'បង់តែការប្រាក់'} $${amountNum.toFixed(2)} — សូមពិនិត្យបញ្ជាក់`,
+      titleEn: 'Customer Submitted Payoff Payment Proof',
+      messageEn: `Loan ${payoffReq.loan_code}: submitted $${amountNum.toFixed(2)} for ${isEarly ? 'early payoff' : 'interest-only'} — awaiting verification`,
+      borrowerId: context.borrower.id,
+      loanId: payoffReq.loan_id,
+      entityType: 'payoff_request',
+      entityId: payoffReq.id
+    };
+
+    await notifyUsers(pool, coTargetIds, {
+      ...notification,
+      targetPath: `loans.html#payoff-requests&request=${payoffReq.id}`
+    });
+    await notifyUsers(pool, accountantTargetIds, {
+      ...notification,
+      targetPath: `accountant-dashboard.html#payoff-requests&request=${payoffReq.id}`
+    });
+
+    return res.json({
+      success: true,
+      message: 'Payment proof submitted for verification',
+      data: updated.rows[0]
+    });
+  } catch (err) {
+    console.error('POST /api/customer/payoff-requests/:id/submit-payment error:', err);
+    logger.error({
+      message: 'Payoff payment proof submission failed',
+      error: err.message,
+      stack: err.stack,
+      userId: req.user?.id
+    });
+    return res.status(500).json({ success: false, message: err.message || 'Unable to submit payment proof' });
   }
 });
 

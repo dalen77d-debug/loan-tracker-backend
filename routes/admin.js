@@ -3,6 +3,7 @@ const router = express.Router();
 const { authenticate, authorize } = require('../middleware/auth');
 const accountantController = require('../controllers/accountantController');
 
+
 router.use(authenticate);
 router.use(authorize('admin', 'owner'));
 
