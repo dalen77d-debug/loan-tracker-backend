@@ -3,6 +3,7 @@ const router = express.Router();
 const { pool } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 
+
 function buildMonthlySchedule(loan, payments, forceMonths = null) {
   const currency = loan.currency || 'USD';
   const principal = roundMoney(loan.amount || loan.principal_amount, currency);

@@ -8,6 +8,7 @@ class LoanCalculator {
   constructor() {
     Decimal.set({ precision: 20, rounding: Decimal.ROUND_HALF_UP });
   }
+  
 
   /**
    * Calculate interest amount based on type

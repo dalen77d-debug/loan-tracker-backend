@@ -1,6 +1,7 @@
 const OWNER_ROLES = ['owner', 'admin'];
 const CO_ROLES = ['co', 'staff', 'credit_officer'];
 
+
 const transitions = {
   loanRequest: {
     forward: { from: ['pending_co_review'], roles: CO_ROLES, to: 'pending_owner_approval' },

@@ -1,6 +1,7 @@
 const MAX_DOCUMENT_LENGTH = Math.ceil(2.1 * 1024 * 1024);
 const DOCUMENT_DATA_URL = /^data:(?:image\/(?:png|jpe?g|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/i;
 
+
 function getLoanTier(amount, currency = 'USD', usdToKhrRate = 4100) {
   const usdAmount = String(currency).toUpperCase() === 'KHR'
     ? Number(amount) / Number(usdToKhrRate)

@@ -6,6 +6,7 @@ const isOwner = (user) => ['owner', 'admin'].includes((user || {}).role);
 const isAccountant = (user) => String((user || {}).role || '').toLowerCase() === 'accountant';
 const isBranchStaff = (user) => ['accountant', 'co', 'staff', 'credit_officer'].includes(String((user || {}).role || '').toLowerCase());
 
+
 async function validateCoAssignment(coId) {
   if (!coId) return true;
   const result = await query(

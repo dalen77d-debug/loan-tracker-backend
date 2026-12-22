@@ -497,3 +497,26 @@
 {"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T04:03:48.987Z"}
 {"level":"info","message":"Server started on port 3000","service":"loan-tracker-backend","timestamp":"2026-12-21T04:03:49.710Z"}
 {"created":0,"level":"info","message":"Daily repayment reminder check completed","service":"loan-tracker-backend","timestamp":"2026-12-21T04:03:49.722Z"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T08:10:37.534Z"}
+{"level":"info","message":"Server started on port 3000","service":"loan-tracker-backend","timestamp":"2026-12-21T08:10:38.062Z"}
+{"created":0,"level":"info","message":"Daily repayment reminder check completed","service":"loan-tracker-backend","timestamp":"2026-12-21T08:10:38.077Z"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T08:12:20.673Z"}
+{"level":"info","message":"Server started on port 3000","service":"loan-tracker-backend","timestamp":"2026-12-21T08:12:21.131Z"}
+{"created":0,"level":"info","message":"Daily repayment reminder check completed","service":"loan-tracker-backend","timestamp":"2026-12-21T08:12:21.153Z"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T08:13:54.610Z"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T08:13:55.137Z"}
+{"level":"info","message":"Server started on port 3000","service":"loan-tracker-backend","timestamp":"2026-12-21T08:13:55.445Z"}
+{"created":0,"level":"info","message":"Daily repayment reminder check completed","service":"loan-tracker-backend","timestamp":"2026-12-21T08:13:55.455Z"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T08:20:49.309Z"}
+{"error":"listen EADDRINUSE: address already in use :::3000","level":"error","message":"Server listen failed","port":3000,"service":"loan-tracker-backend","stack":"Error: listen EADDRINUSE: address already in use :::3000\n    at Server.setupListenHandle [as _listen2] (node:net:2390:16)\n    at listenInCluster (node:net:2499:12)\n    at Server.listen (node:net:2624:7)\n    at app.listen (C:\\Users\\MENGHONG.KHON\\Desktop\\loan-tracker\\backend\\node_modules\\express\\lib\\application.js:635:24)\n    at startServer (C:\\Users\\MENGHONG.KHON\\Desktop\\loan-tracker\\backend\\server.js:413:24)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)","timestamp":"2026-12-21T08:20:50.002Z"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T08:35:10.145Z"}
+{"level":"info","message":"Server started on port 3000","service":"loan-tracker-backend","timestamp":"2026-12-21T08:35:10.531Z"}
+{"created":0,"level":"info","message":"Daily repayment reminder check completed","service":"loan-tracker-backend","timestamp":"2026-12-21T08:35:10.546Z"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-21T10:58:10.592Z"}
+{"level":"info","message":"Server started on port 3000","service":"loan-tracker-backend","timestamp":"2026-12-21T10:58:18.061Z"}
+{"created":0,"level":"info","message":"Daily repayment reminder check completed","service":"loan-tracker-backend","timestamp":"2026-12-21T10:58:18.111Z"}
+{"error":"timeout exceeded when trying to connect","level":"error","message":"Notifications lookup failed","service":"loan-tracker-backend","timestamp":"2026-12-21T12:01:28.445Z","userId":"e5f69a08-b3f9-42a7-9527-36bf53278f24"}
+{"error":"timeout exceeded when trying to connect","level":"error","message":"Notifications lookup failed","service":"loan-tracker-backend","timestamp":"2026-12-21T12:01:29.961Z","userId":"e5f69a08-b3f9-42a7-9527-36bf53278f24"}
+{"level":"info","message":"Logger initialized","service":"loan-tracker-backend","timestamp":"2026-12-22T00:29:35.610Z"}
+{"level":"info","message":"Server started on port 3000","service":"loan-tracker-backend","timestamp":"2026-12-22T00:29:37.571Z"}
+{"created":0,"level":"info","message":"Daily repayment reminder check completed","service":"loan-tracker-backend","timestamp":"2026-12-22T00:29:37.586Z"}

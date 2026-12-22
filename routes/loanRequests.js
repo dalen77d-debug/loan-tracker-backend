@@ -121,6 +121,9 @@ router.get('/payoff-requests', async (req, res) => {
     const result = await pool.query(
       `SELECT p.id, p.request_type, p.selected_date, p.calculated_amount,
               p.status, p.rejection_reason, p.created_at,
+              p.payment_status, p.payment_proof, p.transaction_ref,
+              p.payment_note, p.payment_submitted_at, p.payment_confirmed_at,
+              p.payment_id,
               l.id AS loan_id, l.loan_id AS loan_code,
               b.full_name AS borrower_name,
               u.full_name AS customer_name
@@ -218,6 +221,205 @@ async function reviewPayoffRequest(req, res, decision) {
 
 router.post('/payoff-requests/:id/approve', (req, res) => reviewPayoffRequest(req, res, 'approved'));
 router.post('/payoff-requests/:id/reject', (req, res) => reviewPayoffRequest(req, res, 'rejected'));
+
+// CO / Accountant / Owner confirms customer payoff payment proof
+router.post('/payoff-requests/:id/confirm-payment', async (req, res) => {
+  if (!ensureStaff(req, res)) return;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const requestResult = await client.query(
+      `SELECT p.*, l.loan_id AS loan_code, l.co_id, l.branch_id, l.currency_id,
+              l.principal_amount, l.interest_rate, l.status AS loan_status,
+              b.branch_id AS borrower_branch_id
+       FROM customer_payoff_requests p
+       JOIN loans l ON l.id = p.loan_id
+       JOIN borrowers b ON b.id = p.borrower_id
+       WHERE p.id = $1::uuid
+       FOR UPDATE OF p`,
+      [req.params.id]
+    );
+    const request = requestResult.rows[0];
+    if (!request) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Payoff request not found' });
+    }
+
+    const hasAccess = isOwner(req.user)
+      || (req.user.role === 'accountant'
+        && (request.branch_id || request.borrower_branch_id) === req.user.branch_id)
+      || (['co', 'staff', 'credit_officer'].includes(req.user.role) && request.co_id === req.user.id);
+    if (!hasAccess) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ success: false, message: 'Access denied' });
+    }
+    if (request.status !== 'approved') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Payoff request must be approved first' });
+    }
+    if (request.payment_status === 'confirmed') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ success: false, message: 'Payment has already been confirmed' });
+    }
+    if (request.payment_status !== 'pending_verification') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, message: 'Customer has not submitted payment proof yet' });
+    }
+
+    let currencyId = request.currency_id;
+    if (!currencyId) {
+      const curRes = await client.query("SELECT id FROM currencies WHERE code = 'USD' LIMIT 1");
+      currencyId = curRes.rows[0]?.id;
+    }
+
+    const isEarlyPayoff = request.request_type === 'early_payoff';
+    const paymentCode = 'PAY-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900);
+    const methodLabel = isEarlyPayoff ? 'Early Payoff (KHQR/Bank)' : 'Interest-Only (KHQR/Bank)';
+    const paymentNote = request.payment_note || (isEarlyPayoff ? 'Confirmed early payoff payment' : 'Confirmed interest-only payment');
+
+    const insertedPayment = await client.query(
+      `INSERT INTO payments
+         (payment_id, loan_id, amount, currency_id, payment_date,
+          payment_method, payment_method_label, reference_number, transaction_ref,
+          notes, note, proof_image, receipt_image, status,
+          approved_by, approved_at, verified_by, verified_at, created_by)
+       VALUES
+         ($1, $2, $3, $4, CURRENT_DATE,
+          'bank_transfer', $5, $6, $6,
+          $7, $7, $8, $8, 'approved',
+          $9, NOW(), $9, NOW(), $9)
+       RETURNING id, payment_id, amount, payment_date, status`,
+      [
+        paymentCode,
+        request.loan_id,
+        Number(request.calculated_amount),
+        currencyId,
+        methodLabel,
+        request.transaction_ref || null,
+        paymentNote,
+        request.payment_proof || null,
+        req.user.id
+      ]
+    );
+    const payment = insertedPayment.rows[0];
+
+    if (isEarlyPayoff) {
+      await client.query(
+        `UPDATE payment_schedules
+         SET paid_amount = total_amount,
+             remaining_amount = 0,
+             status = 'paid',
+             updated_at = NOW()
+         WHERE loan_id = $1::uuid AND status <> 'paid'`,
+        [request.loan_id]
+      );
+      await client.query(
+        `UPDATE loans
+         SET status = 'paid',
+             updated_at = NOW()
+         WHERE id = $1::uuid`,
+        [request.loan_id]
+      );
+      // Automatically cancel any other open pending/approved payoff or interest-only requests for this loan
+      await client.query(
+        `UPDATE customer_payoff_requests
+         SET status = 'cancelled',
+             updated_at = NOW()
+         WHERE loan_id = $1::uuid
+           AND id <> $2::uuid
+           AND status IN ('pending', 'approved')
+           AND COALESCE(payment_status, '') <> 'confirmed'`,
+        [request.loan_id, request.id]
+      );
+    } else {
+      // Regenerate remaining unpaid schedule as interest-only monthly payments
+      // with full remaining principal + final month interest due on the last month.
+      const schedRes = await client.query(
+        `SELECT id, installment_number, principal_amount, interest_amount,
+                total_amount, paid_amount, remaining_amount
+         FROM payment_schedules
+         WHERE loan_id = $1::uuid AND status <> 'paid'
+         ORDER BY installment_number ASC`,
+        [request.loan_id]
+      );
+      const unpaidRows = schedRes.rows;
+      if (unpaidRows.length > 0) {
+        const remainingPrincipal = Math.round(
+          unpaidRows.reduce((sum, r) => {
+            const p = Number(r.principal_amount || 0);
+            const paid = Number(r.paid_amount || 0);
+            return sum + Math.max(0, p - Math.min(paid, p));
+          }, 0) * 100
+        ) / 100;
+        const principalBase = remainingPrincipal > 0 ? remainingPrincipal : Number(request.principal_amount || 0);
+        const monthlyRate = Number(request.interest_rate || 0) / 100;
+        const monthlyInterest = Math.round(principalBase * monthlyRate * 100) / 100;
+
+        for (let i = 0; i < unpaidRows.length; i++) {
+          const isLast = i === unpaidRows.length - 1;
+          const newPrincipal = isLast ? principalBase : 0;
+          const newInterest = monthlyInterest;
+          const newTotal = Math.round((newPrincipal + newInterest) * 100) / 100;
+          await client.query(
+            `UPDATE payment_schedules
+             SET principal_amount = $1,
+                 interest_amount = $2,
+                 total_amount = $3,
+                 paid_amount = 0,
+                 remaining_amount = $3,
+                 status = 'pending',
+                 updated_at = NOW()
+             WHERE id = $4::uuid`,
+            [newPrincipal, newInterest, newTotal, unpaidRows[i].id]
+          );
+        }
+      }
+    }
+
+    const updatedReq = await client.query(
+      `UPDATE customer_payoff_requests
+       SET payment_status = 'confirmed',
+           payment_confirmed_by = $1::uuid,
+           payment_confirmed_at = NOW(),
+           payment_id = $2::uuid,
+           updated_at = NOW()
+       WHERE id = $3::uuid
+       RETURNING *`,
+      [req.user.id, payment.id, request.id]
+    );
+
+    await notifyUsers(client, [request.customer_id], {
+      category: 'payment',
+      titleKm: isEarlyPayoff ? 'ការបង់ផ្ដាច់ត្រូវបានបញ្ជាក់!' : 'ការបង់តែការប្រាក់ត្រូវបានបញ្ជាក់!',
+      messageKm: isEarlyPayoff
+        ? `កម្ចី ${request.loan_code} របស់អ្នកត្រូវបានបង់ផ្ដាច់រួចរាល់ ($${Number(request.calculated_amount).toFixed(2)})។`
+        : `កម្ចី ${request.loan_code}៖ ការបង់ប្រាក់ $${Number(request.calculated_amount).toFixed(2)} ត្រូវបានបញ្ជាក់ ហើយតារាងបង់ប្រាក់ត្រូវបានកែប្រែ។`,
+      titleEn: isEarlyPayoff ? 'Early Payoff Confirmed!' : 'Interest-Only Payment Confirmed!',
+      messageEn: isEarlyPayoff
+        ? `Your loan ${request.loan_code} has been marked as paid off ($${Number(request.calculated_amount).toFixed(2)}).`
+        : `Your interest-only payment of $${Number(request.calculated_amount).toFixed(2)} for loan ${request.loan_code} was confirmed and the schedule was updated.`,
+      borrowerId: request.borrower_id,
+      loanId: request.loan_id,
+      entityType: 'payoff_request',
+      entityId: request.id,
+      targetPath: 'customer-portal.html#overview'
+    });
+
+    await client.query('COMMIT');
+    res.json({
+      success: true,
+      message: isEarlyPayoff ? 'Early payoff confirmed and loan marked paid off' : 'Interest-only payment confirmed and schedule updated',
+      data: updatedReq.rows[0],
+      payment
+    });
+  } catch (err) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    console.error('POST /api/loan-requests/payoff-requests/:id/confirm-payment error:', err);
+    res.status(500).json({ success: false, message: err.message || 'Unable to confirm payment' });
+  } finally {
+    client.release();
+  }
+});
 
 router.get('/:id', async (req, res) => {
   if (!ensureStaff(req, res)) return;
