@@ -6,6 +6,7 @@ ALTER TABLE payments
   ADD COLUMN IF NOT EXISTS transaction_ref VARCHAR(120),
   ADD COLUMN IF NOT EXISTS approved_by UUID REFERENCES users(id),Add a new **Early Payoff & Interest-Only Calculator** feature to the **Customer Portal** in my Loan Tracker app, fully bilingual (Khmer / English) and matching the existing dark navy sidebar + blue gradient active pill + clean light/dark mode fintech theme.
 
+
 ### 1. Sidebar Navigation
 - Add a new menu item right below `តារាងបង់ប្រាក់ប្រចាំខែ` (Monthly Payment Schedule) with a calculator icon:
   - Khmer: `គណនាការបង់ផ្ដាច់`

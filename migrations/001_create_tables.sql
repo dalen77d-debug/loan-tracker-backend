@@ -1,6 +1,7 @@
 -- Loan Tracker Database Schema
 -- Run this migration to create all necessary tables
 
+
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 

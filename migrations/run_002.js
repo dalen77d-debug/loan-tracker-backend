@@ -12,3 +12,4 @@ const { pool } = require('../config/database');
     process.exit(1);
   }
 })();
+

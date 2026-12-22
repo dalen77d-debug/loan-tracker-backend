@@ -5,6 +5,7 @@ ALTER TABLE users ADD CONSTRAINT users_role_check
 ALTER TABLE users ADD COLUMN IF NOT EXISTS borrower_id UUID REFERENCES borrowers(id);
 ALTER TABLE borrowers ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id);
 
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_borrowers_user_id ON borrowers(user_id)
   WHERE user_id IS NOT NULL;
 

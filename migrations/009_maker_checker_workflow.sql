@@ -2,6 +2,7 @@ ALTER TABLE loan_requests
   DROP CONSTRAINT IF EXISTS loan_requests_status_check,
   DROP CONSTRAINT IF EXISTS loan_requests_workflow_status_check;
 
+
 ALTER TABLE loan_requests
   ALTER COLUMN status TYPE VARCHAR(40) USING status::text,
   ADD COLUMN IF NOT EXISTS disbursement_method VARCHAR(30),

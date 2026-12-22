@@ -4,6 +4,7 @@ ALTER TABLE users ADD CONSTRAINT users_role_check
     'owner', 'admin', 'co', 'staff', 'customer', 'borrower',
     'credit_officer', 'accountant'
   ));
+  
 
 CREATE TABLE IF NOT EXISTS branches (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

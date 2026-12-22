@@ -3,6 +3,7 @@ ALTER TABLE users
   ADD COLUMN IF NOT EXISTS district VARCHAR(100),
   ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
 
+
 UPDATE users
 SET phone = phone_number
 WHERE phone IS NULL AND phone_number IS NOT NULL;

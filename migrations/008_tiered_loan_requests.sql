@@ -16,3 +16,4 @@ ALTER TABLE loan_requests
 UPDATE loan_requests
 SET reason = purpose
 WHERE reason IS NULL;
+
