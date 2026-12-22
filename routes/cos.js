@@ -4,6 +4,7 @@ const coController = require('../controllers/coController');
 const { authenticate, authorize } = require('../middleware/auth');
 const { query } = require('../config/database');
 
+
 router.use(authenticate);
 
 router.get('/', coController.listCOs);

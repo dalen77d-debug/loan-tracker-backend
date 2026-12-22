@@ -7,6 +7,7 @@ const { paymentValidation } = require('../middleware/validation');
 // All payment routes require authentication
 router.use(authenticate);
 
+
 router.get('/', paymentController.getAllPayments);
 router.get('/:id', paymentController.getPaymentById);
 router.post('/', authorize('co', 'staff', 'credit_officer'), paymentValidation, paymentController.createPayment);

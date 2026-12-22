@@ -4,6 +4,7 @@ const borrowerController = require('../controllers/borrowerController');
 const { authenticate, authorize } = require('../middleware/auth');
 const { borrowerValidation } = require('../middleware/validation');
 
+
 // All borrower routes require authentication
 router.use(authenticate);
 
