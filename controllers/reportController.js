@@ -5,6 +5,7 @@ const moment = require('moment');
 
 const isOwner = (user) => ['owner', 'admin'].includes((user || {}).role);
 
+
 /**
  * GET /api/reports/dashboard - Dashboard statistics
  */

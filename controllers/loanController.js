@@ -6,6 +6,7 @@ const IdGenerator = require('../services/idGenerator');
 const Decimal = require('decimal.js');
 const moment = require('moment');
 
+
 const isOwner = (user) => ['owner', 'admin'].includes((user || {}).role);
 
 exports.getAllLoans = async (req, res, next) => {

@@ -8,6 +8,7 @@ const moment = require('moment');
 const { CO_ROLES, OWNER_ROLES, getTransitionError } = require('../services/makerCheckerWorkflow');
 const { notifyUsers, getBorrowerUserIds } = require('../services/notificationService');
 
+
 const isOwner = (user) => ['owner', 'admin'].includes((user || {}).role);
 const isAccountant = (user) => String((user || {}).role || '').toLowerCase() === 'accountant';
 
